@@ -1,0 +1,78 @@
+# RL-Enhanced Genomic Language Model — Experiment Configuration
+
+organisms:
+  ecoli:
+    name: "Escherichia coli K-12 MG1655"
+    short_name: "ecoli"
+    refseq_accession: "GCF_000005845.2"
+    taxonomy_tag: "|D__BACTERIA;P__PSEUDOMONADOTA;C__GAMMAPROTEOBACTERIA;O__ENTEROBACTERALES;F__ENTEROBACTERIACEAE;G__ESCHERICHIA;S__ESCHERICHIA COLI|"
+    expected_gc_content: 0.508
+
+  yeast:
+    name: "Saccharomyces cerevisiae S288C"
+    short_name: "yeast"
+    refseq_accession: "GCF_000146045.2"
+    taxonomy_tag: "|D__FUNGI;P__ASCOMYCOTA;C__SACCHAROMYCETES;O__SACCHAROMYCETALES;F__SACCHAROMYCETACEAE;G__SACCHAROMYCES;S__SACCHAROMYCES CEREVISIAE|"
+    expected_gc_content: 0.381
+
+  human:
+    name: "Homo sapiens GRCh38"
+    short_name: "human"
+    refseq_accession: "GCF_000001405.40"
+    taxonomy_tag: "|D__ANIMALIA;P__CHORDATA;C__MAMMALIA;O__PRIMATES;F__HOMINIDAE;G__HOMO;S__HOMO SAPIENS|"
+    expected_gc_content: 0.410
+
+model:
+  name: "evo2_1b_base"
+  checkpoint: "evo2_1b_base"
+
+generation:
+  temperature: 1.0
+  top_k: 4
+  n_tokens: 1500          # max nucleotides per generated sequence
+  n_samples: 500           # sequences per organism for baseline
+  batch_size: 8
+
+rl:
+  # Shared
+  learning_rate: 1.0e-5
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  warmup_steps: 50
+  num_epochs: 3
+  seed: 42
+
+  # GRPO-specific
+  group_size: 16           # completions per prompt
+  clip_eps: 0.2            # PPO-style clipping
+  kl_coef: 0.05            # KL penalty coefficient
+  gamma: 1.0               # no discounting (sequence-level reward)
+
+  # RFT-specific
+  rft_top_k: 4             # keep top-K from group_size candidates
+  rft_rounds: 3            # iterative RFT rounds
+
+sft:
+  learning_rate: 1.0e-5
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  warmup_steps: 50
+  num_epochs: 3
+  seed: 42
+  max_len: 2048             # max byte-encoded sequence length
+
+reward:
+  codon_kl_weight: 0.5
+  cai_weight: 0.3
+  gc_weight: 0.2
+  gc_bandwidth: 0.05       # std dev for GC Gaussian reward
+  orf_bonus: 1.0           # multiplied into composite reward
+
+data:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  human_subsample: 6000    # balance dataset sizes
+
+evaluation:
+  output_dir: "results"
+  n_bootstrap: 1000        # bootstrap replicates for CIs
