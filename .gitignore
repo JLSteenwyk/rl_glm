@@ -36,3 +36,5 @@ Thumbs.db
 
 # Secrets
 .env
+
+claude_resume.sh
